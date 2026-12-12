@@ -6,8 +6,8 @@ logout, refresh, CSRF protection, and authentication/permission middleware.
 Phase 3 adds single-use password reset links delivered by email. Phase 4 adds
 user-management APIs and privilege-escalation safeguards. Phase 5 adds role and
 permission APIs. Phase 6 adds profile read, profile name update, and password
-change APIs. The finished frontend and remaining modules are added in later
-phases.
+change APIs. Phase 7 provides the responsive authentication, dashboard, user,
+role, permission, and profile frontend.
 
 ## Requirements
 
@@ -93,6 +93,10 @@ Start Vite in the second:
 ```powershell
 npm run dev:frontend
 ```
+
+The frontend reads its API base URL from `frontend/.env` (`VITE_API_URL`). The
+default is `http://localhost:4000/api`; copy `frontend/.env.example` if you need
+to point it at another local API. The Vite app opens at `http://localhost:5173`.
 
 Check that the API and database are reachable:
 

@@ -23,7 +23,7 @@ const resetTokenSchema = z
   .regex(/^[A-Za-z0-9_-]+$/, "The reset token is invalid.");
 
 function requireMatchingPasswords({ password, confirmPassword }, context) {
-  if (password !== confirmPassword) {
+  if (confirmPassword !== undefined && password !== confirmPassword) {
     context.addIssue({
       code: "custom",
       path: ["confirmPassword"],
@@ -42,7 +42,7 @@ export const registerSchema = z
       .refine((name) => !/[\u0000-\u001f\u007f]/.test(name), "Name contains unsupported characters."),
     email: emailSchema,
     password: passwordSchema,
-    confirmPassword: z.string().min(1, "Please confirm your password.").max(128)
+    confirmPassword: z.string().min(1, "Please confirm your password.").max(128).optional()
   })
   .strict()
   .superRefine(requireMatchingPasswords);

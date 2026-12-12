@@ -1,18 +1,37 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { AppLayout } from "./layouts/AppLayout.jsx";
+import { AuthLayout } from "./layouts/AuthLayout.jsx";
+import { AccessDeniedPage } from "./pages/AccessDeniedPage.jsx";
+import { DashboardPage } from "./pages/DashboardPage.jsx";
+import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from "./pages/AuthPages.jsx";
+import { PermissionsPage } from "./pages/PermissionsPage.jsx";
+import { ProfilePage } from "./pages/ProfilePage.jsx";
+import { RolesPage } from "./pages/RolesPage.jsx";
+import { UsersPage } from "./pages/UsersPage.jsx";
+import { PermissionRoute } from "./routes/PermissionRoute.jsx";
+import { ProtectedRoute } from "./routes/ProtectedRoute.jsx";
+
 export default function App() {
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-16 text-slate-100">
-      <section className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-2xl shadow-slate-950/50 sm:p-12">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-cyan-300">
-          NeuroVerse Software Solutions LLP
-        </p>
-        <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
-          Access management portal
-        </h1>
-        <p className="mt-4 max-w-xl leading-7 text-slate-300">
-          The React and Tailwind workspace is ready. Authentication and the
-          role-based pages will be added in the later implementation phases.
-        </p>
-      </section>
-    </main>
+    <Routes>
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+      </Route>
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<PermissionRoute permission="dashboard:read"><DashboardPage /></PermissionRoute>} />
+          <Route path="/users" element={<PermissionRoute permission="user:read"><UsersPage /></PermissionRoute>} />
+          <Route path="/roles" element={<PermissionRoute permission="role:read"><RolesPage /></PermissionRoute>} />
+          <Route path="/permissions" element={<PermissionRoute permission="permission:read"><PermissionsPage /></PermissionRoute>} />
+          <Route path="/profile" element={<PermissionRoute permission="profile:read"><ProfilePage /></PermissionRoute>} />
+          <Route path="/403" element={<AccessDeniedPage />} />
+        </Route>
+      </Route>
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
   );
 }

@@ -1,0 +1,10 @@
+NeuroVerse Phase 7 workspace
+
+To run the project locally:
+1. Extract this archive and open the extracted folder in VS Code.
+2. Run: npm install
+3. Copy backend/.env.example to backend/.env and set your local database and mail settings.
+4. Start the API: npm run dev:backend
+5. In another terminal, run: npm run dev:frontend
+
+The compiled frontend output is included in frontend/dist. Environment secrets and node_modules are not included.
