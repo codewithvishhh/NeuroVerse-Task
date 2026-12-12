@@ -16,6 +16,22 @@ const passwordSchema = z
   .regex(/[0-9]/, "Password must contain a number.")
   .regex(/[^A-Za-z0-9]/, "Password must contain a symbol.");
 
+const resetTokenSchema = z
+  .string()
+  .min(32, "The reset token is invalid.")
+  .max(128, "The reset token is invalid.")
+  .regex(/^[A-Za-z0-9_-]+$/, "The reset token is invalid.");
+
+function requireMatchingPasswords({ password, confirmPassword }, context) {
+  if (password !== confirmPassword) {
+    context.addIssue({
+      code: "custom",
+      path: ["confirmPassword"],
+      message: "Passwords do not match."
+    });
+  }
+}
+
 export const registerSchema = z
   .object({
     name: z
@@ -29,15 +45,7 @@ export const registerSchema = z
     confirmPassword: z.string().min(1, "Please confirm your password.").max(128)
   })
   .strict()
-  .superRefine(({ password, confirmPassword }, context) => {
-    if (password !== confirmPassword) {
-      context.addIssue({
-        code: "custom",
-        path: ["confirmPassword"],
-        message: "Passwords do not match."
-      });
-    }
-  });
+  .superRefine(requireMatchingPasswords);
 
 export const loginSchema = z
   .object({
@@ -45,3 +53,16 @@ export const loginSchema = z
     password: z.string().min(1, "Password is required.").max(128)
   })
   .strict();
+
+export const forgotPasswordSchema = z
+  .object({ email: emailSchema })
+  .strict();
+
+export const resetPasswordSchema = z
+  .object({
+    token: resetTokenSchema,
+    password: passwordSchema,
+    confirmPassword: z.string().min(1, "Please confirm your password.").max(128)
+  })
+  .strict()
+  .superRefine(requireMatchingPasswords);

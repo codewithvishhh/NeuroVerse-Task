@@ -3,7 +3,8 @@
 This repository is being built in phases. Phase 1 provides the workspace,
 PostgreSQL schema, migrations, and seed. Phase 2 adds registration, login,
 logout, refresh, CSRF protection, and authentication/permission middleware.
-The finished frontend and management modules are added in later phases.
+Phase 3 adds single-use password reset links delivered by email. The finished
+frontend and management modules are added in later phases.
 
 ## Requirements
 
@@ -21,7 +22,7 @@ Copy-Item backend/.env.example backend/.env
 ```
 
 If `backend/.env` already exists, keep its database and bootstrap settings, and
-add the Phase 2 variables from `backend/.env.example`. Never commit
+add any new variables from `backend/.env.example`. Never commit
 `backend/.env`.
 
 Set `POSTGRES_PASSWORD` to the same value as the password portion of
@@ -73,6 +74,9 @@ The seed is repeat-safe for Super Admin credentials and adds missing records.
 It updates the default-role marker and removes the four restricted Admin grants
 to apply the current policy.
 
+The Phase 1 schema already includes the `password_resets` table, so Phase 3
+does not require a database migration.
+
 ## Run the services
 
 Open two terminals at the repository root. Start the API in the first:
@@ -94,7 +98,8 @@ Invoke-RestMethod http://localhost:4000/health
 ```
 
 The auth API is under `/api/auth`: `GET /csrf`, `POST /register`, `POST
-/login`, `POST /refresh`, `POST /logout`, and `GET /session`. Mutating requests
+/login`, `POST /forgot-password`, `POST /reset-password`, `POST /refresh`,
+`POST /logout`, and `GET /session`. Mutating requests
 require the CSRF cookie and matching `X-CSRF-Token` header. The API uses
 consistent `{ success, data }` and `{ success, error }` JSON envelopes.
 
@@ -120,6 +125,56 @@ The access and refresh values are set as HTTP-only cookies, not returned in the
 JSON body. The access cookie expires after 15 minutes. Refresh tokens are
 rotated and stored only as SHA-256 hashes. Logout revokes the complete session
 family, so the access cookie from that session is rejected immediately.
+
+## Password reset email
+
+`POST /api/auth/forgot-password` always returns the same message whether or not
+the email belongs to an account. Reset tokens are random, stored only as
+SHA-256 hashes, and expire after 15 minutes. A new request invalidates prior
+reset links for that account. Successful reset consumes the link, changes the
+bcrypt password hash, invalidates other reset links, and revokes all of that
+user's active refresh-token sessions.
+
+For local development, leave SMTP unset and the API sends through an automatic
+Ethereal test account. Ethereal does not deliver to real inboxes; the backend
+prints a preview URL after sending, where you can open the message and copy its
+reset link. This requires an internet connection. In production, configure
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and
+`MAIL_FROM` in the hosting environment. Never put real credentials in
+`.env.example` or commit them.
+
+To request a reset from PowerShell, keep the CSRF cookie and token in a web
+session:
+
+```powershell
+$webSession = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
+$csrfResponse = Invoke-RestMethod -Uri http://localhost:4000/api/auth/csrf -WebSession $webSession
+$headers = @{
+  Origin = "http://127.0.0.1:5173"
+  "X-CSRF-Token" = $csrfResponse.data.csrfToken
+}
+$email = Read-Host "Account email"
+$body = @{ email = $email } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:4000/api/auth/forgot-password -WebSession $webSession -Headers $headers -ContentType "application/json" -Body $body
+```
+
+Open the Ethereal preview URL printed by the backend, then submit the token
+from its reset link with a new strong password. Keep using the `$webSession`
+and `$headers` from the request example above:
+
+```powershell
+$token = Read-Host "Token from the reset link"
+$newPassword = Read-Host "New password (14+ characters, upper/lower/number/symbol)"
+$resetBody = @{
+  token = $token
+  password = $newPassword
+  confirmPassword = $newPassword
+} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:4000/api/auth/reset-password -WebSession $webSession -Headers $headers -ContentType "application/json" -Body $resetBody
+```
+
+Reusing the token or allowing it to expire returns `INVALID_RESET_TOKEN`.
+The reset pages are part of Phase 7; Phase 3 exposes these API endpoints only.
 
 ## Database tools
 

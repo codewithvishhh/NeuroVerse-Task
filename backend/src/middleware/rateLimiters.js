@@ -30,3 +30,15 @@ export const refreshLimiter = createRateLimiter({
   limit: 30,
   message: "Too many session refresh attempts. Try again later."
 });
+
+export const forgotPasswordLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  message: "Too many password reset requests. Try again later."
+});
+
+export const resetPasswordLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  message: "Too many password reset attempts. Try again later."
+});

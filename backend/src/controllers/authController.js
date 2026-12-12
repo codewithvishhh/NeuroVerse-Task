@@ -1,6 +1,10 @@
 import { prisma } from "../config/prisma.js";
 import { env } from "../config/env.js";
 import { refreshSession, register, login, revokeRefreshToken } from "../services/authService.js";
+import {
+  requestPasswordReset,
+  resetPassword
+} from "../services/passwordResetService.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import {
@@ -25,6 +29,25 @@ export const csrf = (_request, response) => {
 export const registerAccount = asyncHandler(async (request, response) => {
   const user = await register(request.validatedBody);
   return success(response, { user }, 201);
+});
+
+export const forgotPassword = asyncHandler(async (request, response) => {
+  await requestPasswordReset(request.validatedBody.email);
+  response.set("Cache-Control", "no-store");
+  return success(response, {
+    message: "If an account exists for that email, password reset instructions will be sent."
+  });
+});
+
+export const resetPasswordAccount = asyncHandler(async (request, response) => {
+  await resetPassword(request.validatedBody);
+  response.set({
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer"
+  });
+  return success(response, {
+    message: "Password reset successfully. You can now sign in with your new password."
+  });
 });
 
 export const loginAccount = asyncHandler(async (request, response) => {

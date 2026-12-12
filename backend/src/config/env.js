@@ -27,6 +27,12 @@ const environmentSchema = z
     ACCESS_TOKEN_SECRET: secretSchema,
     CSRF_SECRET: secretSchema,
     FRONTEND_ORIGINS: frontendOriginsSchema,
+    SMTP_HOST: z.string().trim().min(1).optional(),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    SMTP_SECURE: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+    SMTP_USER: z.string().trim().min(1).optional(),
+    SMTP_PASSWORD: z.string().min(1).optional(),
+    MAIL_FROM: z.string().trim().min(3).optional(),
     COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0)
   })
@@ -36,6 +42,29 @@ const environmentSchema = z
         code: "custom",
         path: ["COOKIE_SAME_SITE"],
         message: "none requires production HTTPS cookies"
+      });
+    }
+
+    const smtpConfigured = Boolean(
+      environment.SMTP_HOST || environment.SMTP_USER || environment.SMTP_PASSWORD
+    );
+    const smtpComplete = Boolean(
+      environment.SMTP_HOST && environment.SMTP_USER && environment.SMTP_PASSWORD
+    );
+
+    if (smtpConfigured && !smtpComplete) {
+      context.addIssue({
+        code: "custom",
+        path: ["SMTP_HOST"],
+        message: "SMTP_HOST, SMTP_USER, and SMTP_PASSWORD must be configured together"
+      });
+    }
+
+    if (environment.NODE_ENV === "production" && (!smtpComplete || !environment.MAIL_FROM)) {
+      context.addIssue({
+        code: "custom",
+        path: ["SMTP_HOST"],
+        message: "Production requires SMTP credentials and MAIL_FROM"
       });
     }
   });
