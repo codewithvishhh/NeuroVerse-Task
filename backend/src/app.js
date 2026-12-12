@@ -10,6 +10,8 @@ import { ApiError } from "./utils/ApiError.js";
 import { errorHandler, notFound } from "./middleware/errorHandlers.js";
 import { authRoutes } from "./routes/authRoutes.js";
 import { userRoutes } from "./routes/userRoutes.js";
+import { roleRoutes } from "./routes/roleRoutes.js";
+import { permissionRoutes } from "./routes/permissionRoutes.js";
 
 export const app = express();
 
@@ -36,5 +38,7 @@ app.use(csrfProtection);
 app.get("/health", asyncHandler(health));
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/roles", roleRoutes);
+app.use("/api/permissions", permissionRoutes);
 app.use(notFound);
 app.use(errorHandler);

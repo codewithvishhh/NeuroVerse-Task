@@ -4,8 +4,9 @@ This repository is being built in phases. Phase 1 provides the workspace,
 PostgreSQL schema, migrations, and seed. Phase 2 adds registration, login,
 logout, refresh, CSRF protection, and authentication/permission middleware.
 Phase 3 adds single-use password reset links delivered by email. Phase 4 adds
-user-management APIs and privilege-escalation safeguards. The finished frontend
-and remaining management modules are added in later phases.
+user-management APIs and privilege-escalation safeguards. Phase 5 adds role and
+permission APIs. The finished frontend and remaining modules are added in later
+phases.
 
 ## Requirements
 
@@ -217,6 +218,41 @@ Invoke-RestMethod -Uri "http://localhost:4000/api/users?page=1&pageSize=10&searc
 Creating and updating users, changing status, and assigning roles require the
 corresponding permissions shown in the seed data. Mutating requests also require
 the CSRF cookie and `X-CSRF-Token` header, as in the auth examples above.
+
+## Roles and permissions
+
+Phase 5 adds protected role and permission endpoints:
+
+- `GET /api/roles?page=1&pageSize=20&search=` lists roles and their permission
+  mappings.
+- `GET /api/roles/:id` views one role and its permissions.
+- `POST /api/roles` creates a role with a name, description, and rank.
+- `PATCH /api/roles/:id` updates a role's name, description, or rank.
+- `DELETE /api/roles/:id` deletes an unused non-system role.
+- `GET /api/permissions` lists the permission records created by the seed.
+- `PUT /api/roles/:id/permissions` replaces a role's permission IDs; omitting
+  a permission ID removes that grant.
+
+The APIs require `role:read`, `role:create`, `role:update`, `role:delete`,
+`permission:read`, and `role:assign_permissions` as appropriate. The seeded
+Admin role has only role and permission read access; the Super Admin manages
+role mappings. System roles, the default registration role, and roles assigned
+to non-deleted users cannot be deleted. Role management checks rank boundaries
+and prevents users from changing a role's rank or permissions to elevate their
+own account. The system role must retain role and permission administration
+access. Phase 5 uses the existing schema and does not add a migration.
+
+After signing in as a user with `role:read` and `permission:read`, use the
+existing PowerShell web session to check the read APIs:
+
+```powershell
+Invoke-RestMethod -Uri "http://localhost:4000/api/roles?page=1&pageSize=20" -WebSession $webSession -Headers @{ Origin = "http://127.0.0.1:5173" }
+Invoke-RestMethod -Uri "http://localhost:4000/api/permissions" -WebSession $webSession -Headers @{ Origin = "http://127.0.0.1:5173" }
+```
+
+Role creation, updates, deletion, and permission replacement require the CSRF
+token header. Admin requests to those mutation endpoints should return 403 under
+the seeded permission mapping.
 
 ## Database tools
 
