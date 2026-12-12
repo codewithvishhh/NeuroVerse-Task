@@ -12,6 +12,7 @@ import { authRoutes } from "./routes/authRoutes.js";
 import { userRoutes } from "./routes/userRoutes.js";
 import { roleRoutes } from "./routes/roleRoutes.js";
 import { permissionRoutes } from "./routes/permissionRoutes.js";
+import { profileRoutes } from "./routes/profileRoutes.js";
 
 export const app = express();
 
@@ -40,5 +41,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/permissions", permissionRoutes);
+app.use("/api/profile", profileRoutes);
 app.use(notFound);
 app.use(errorHandler);

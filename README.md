@@ -5,7 +5,8 @@ PostgreSQL schema, migrations, and seed. Phase 2 adds registration, login,
 logout, refresh, CSRF protection, and authentication/permission middleware.
 Phase 3 adds single-use password reset links delivered by email. Phase 4 adds
 user-management APIs and privilege-escalation safeguards. Phase 5 adds role and
-permission APIs. The finished frontend and remaining modules are added in later
+permission APIs. Phase 6 adds profile read, profile name update, and password
+change APIs. The finished frontend and remaining modules are added in later
 phases.
 
 ## Requirements
@@ -253,6 +254,37 @@ Invoke-RestMethod -Uri "http://localhost:4000/api/permissions" -WebSession $webS
 Role creation, updates, deletion, and permission replacement require the CSRF
 token header. Admin requests to those mutation endpoints should return 403 under
 the seeded permission mapping.
+
+## Profile
+
+Phase 6 adds these self-service endpoints under `/api/profile`:
+
+- `GET /api/profile` returns the signed-in user's name, email, status, and roles.
+- `PATCH /api/profile` updates the signed-in user's name.
+- `PATCH /api/profile/password` verifies the current password and changes it
+  using the same strong password policy as registration.
+
+The routes require `profile:read`, `profile:update`, and
+`profile:change_password` respectively. The target user always comes from the
+authenticated session; clients cannot supply another user ID. A successful
+password change revokes all refresh-token sessions, invalidates outstanding
+password-reset links, and clears the current session cookies, so the user signs
+in again. Password changes are rate-limited. Phase 6 uses the existing schema
+and does not add a migration.
+
+After signing in, check the profile read and name update with the existing
+PowerShell `$webSession` and CSRF `$headers`:
+
+```powershell
+Invoke-RestMethod -Uri "http://localhost:4000/api/profile" -WebSession $webSession -Headers @{ Origin = "http://127.0.0.1:5173" }
+$profileBody = @{ name = "Updated Profile Name" } | ConvertTo-Json
+Invoke-RestMethod -Method Patch -Uri "http://localhost:4000/api/profile" -WebSession $webSession -Headers $headers -ContentType "application/json" -Body $profileBody
+```
+
+Use a throwaway account to verify password change: send `currentPassword`,
+`password`, and `confirmPassword` to
+`PATCH http://localhost:4000/api/profile/password`. The response should say to
+sign in again, and the old session should no longer authenticate.
 
 ## Database tools
 

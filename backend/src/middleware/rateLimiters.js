@@ -42,3 +42,9 @@ export const resetPasswordLimiter = createRateLimiter({
   limit: 10,
   message: "Too many password reset attempts. Try again later."
 });
+
+export const profilePasswordLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  message: "Too many password change attempts. Try again later."
+});
