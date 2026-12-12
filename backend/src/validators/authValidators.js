@@ -1,13 +1,13 @@
 import { z } from "zod";
 
-const emailSchema = z
+export const emailSchema = z
   .string()
   .trim()
   .email("Enter a valid email address.")
   .max(320, "Email address is too long.")
   .transform((email) => email.toLowerCase());
 
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .min(14, "Password must be at least 14 characters.")
   .max(128, "Password must not exceed 128 characters.")

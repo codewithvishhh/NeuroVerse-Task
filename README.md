@@ -3,8 +3,9 @@
 This repository is being built in phases. Phase 1 provides the workspace,
 PostgreSQL schema, migrations, and seed. Phase 2 adds registration, login,
 logout, refresh, CSRF protection, and authentication/permission middleware.
-Phase 3 adds single-use password reset links delivered by email. The finished
-frontend and management modules are added in later phases.
+Phase 3 adds single-use password reset links delivered by email. Phase 4 adds
+user-management APIs and privilege-escalation safeguards. The finished frontend
+and remaining management modules are added in later phases.
 
 ## Requirements
 
@@ -97,6 +98,12 @@ Check that the API and database are reachable:
 Invoke-RestMethod http://localhost:4000/health
 ```
 
+Run the backend regression tests from the repository root:
+
+```powershell
+npm --workspace backend test
+```
+
 The auth API is under `/api/auth`: `GET /csrf`, `POST /register`, `POST
 /login`, `POST /forgot-password`, `POST /reset-password`, `POST /refresh`,
 `POST /logout`, and `GET /session`. Mutating requests
@@ -175,6 +182,41 @@ Invoke-RestMethod -Method Post -Uri http://localhost:4000/api/auth/reset-passwor
 
 Reusing the token or allowing it to expire returns `INVALID_RESET_TOKEN`.
 The reset pages are part of Phase 7; Phase 3 exposes these API endpoints only.
+
+## User management
+
+Phase 4 adds the protected `/api/users` module:
+
+- `GET /api/users?page=1&pageSize=20&search=&status=` lists non-deleted users
+  with pagination, name/email search, and optional active/inactive/suspended
+  status filtering.
+- `GET /api/users/:id` views one account.
+- `POST /api/users` creates an account with the database-configured default
+  role.
+- `PATCH /api/users/:id` updates name and/or email.
+- `PATCH /api/users/:id/status` activates, deactivates, or suspends an account.
+- `DELETE /api/users/:id` soft-deletes the account.
+- `GET /api/users/assignable-roles` lists roles within the signed-in user's
+  rank.
+- `PUT /api/users/:id/roles` replaces the target user's role assignments.
+
+Each endpoint checks its database permission. A user cannot change their own
+roles or status. Non-Super-Admins cannot modify or assign the Super Admin role;
+role assignment also rejects a role whose rank exceeds the actor's. Removing,
+deleting, or disabling a Super Admin is blocked if it would leave no usable
+Super Admin. Deactivation, suspension, and soft deletion revoke the target's
+active sessions. Phase 4 uses the existing schema and does not add a migration.
+
+After signing in with an account that has `user:read`, use its existing
+PowerShell web session to check the paginated list:
+
+```powershell
+Invoke-RestMethod -Uri "http://localhost:4000/api/users?page=1&pageSize=10&search=admin" -WebSession $webSession -Headers @{ Origin = "http://127.0.0.1:5173" }
+```
+
+Creating and updating users, changing status, and assigning roles require the
+corresponding permissions shown in the seed data. Mutating requests also require
+the CSRF cookie and `X-CSRF-Token` header, as in the auth examples above.
 
 ## Database tools
 

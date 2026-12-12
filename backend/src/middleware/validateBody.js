@@ -1,8 +1,8 @@
 import { ApiError } from "../utils/ApiError.js";
 
-export function validateBody(schema) {
+function validateRequestPart(schema, property, resultProperty) {
   return (request, response, next) => {
-    const result = schema.safeParse(request.body);
+    const result = schema.safeParse(request[property]);
 
     if (!result.success) {
       const details = result.error.issues.map((issue) => ({
@@ -15,7 +15,11 @@ export function validateBody(schema) {
       );
     }
 
-    request.validatedBody = result.data;
+    request[resultProperty] = result.data;
     return next();
   };
 }
+
+export const validateBody = (schema) => validateRequestPart(schema, "body", "validatedBody");
+export const validateQuery = (schema) => validateRequestPart(schema, "query", "validatedQuery");
+export const validateParams = (schema) => validateRequestPart(schema, "params", "validatedParams");

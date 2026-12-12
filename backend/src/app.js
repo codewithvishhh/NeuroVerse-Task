@@ -9,6 +9,7 @@ import { asyncHandler } from "./utils/asyncHandler.js";
 import { ApiError } from "./utils/ApiError.js";
 import { errorHandler, notFound } from "./middleware/errorHandlers.js";
 import { authRoutes } from "./routes/authRoutes.js";
+import { userRoutes } from "./routes/userRoutes.js";
 
 export const app = express();
 
@@ -23,7 +24,7 @@ app.use(
       return callback(new ApiError(403, "ORIGIN_NOT_ALLOWED", "This origin is not allowed."));
     },
     credentials: true,
-    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "X-CSRF-Token"],
     maxAge: 600
   })
@@ -34,5 +35,6 @@ app.use(csrfProtection);
 
 app.get("/health", asyncHandler(health));
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
 app.use(notFound);
 app.use(errorHandler);
