@@ -56,31 +56,36 @@ if (!environmentResult.success) {
       name: "Super Admin",
       description: "Top-level administrator with every seeded permission.",
       rank: 100,
-      isSystem: true
+      isSystem: true,
+      isDefault: false
     },
     {
       name: "Admin",
       description: "Administrator for day-to-day user and access management.",
       rank: 80,
-      isSystem: false
+      isSystem: false,
+      isDefault: false
     },
     {
       name: "Manager",
       description: "Manager with read access to user and access directories.",
       rank: 60,
-      isSystem: false
+      isSystem: false,
+      isDefault: false
     },
     {
       name: "Employee",
       description: "Employee account with dashboard and self-service access.",
       rank: 40,
-      isSystem: false
+      isSystem: false,
+      isDefault: false
     },
     {
       name: "User",
       description: "Default role for newly registered accounts.",
       rank: 20,
-      isSystem: false
+      isSystem: false,
+      isDefault: true
     }
   ];
 
@@ -91,9 +96,18 @@ if (!environmentResult.success) {
     "profile:change_password"
   ];
 
+  const adminRestrictedPermissions = new Set([
+    "role:create",
+    "role:update",
+    "role:delete",
+    "role:assign_permissions"
+  ]);
+
   const permissionsByRole = {
     "Super Admin": permissions.map(({ key }) => key),
-    Admin: permissions.map(({ key }) => key),
+    Admin: permissions
+      .map(({ key }) => key)
+      .filter((key) => !adminRestrictedPermissions.has(key)),
     Manager: [
       ...selfServicePermissions,
       "user:read",
@@ -111,11 +125,11 @@ if (!environmentResult.success) {
       const roleIds = new Map();
       const permissionIds = new Map();
 
-      // Empty updates make reruns additive without overwriting admin-managed changes.
+      // Keep the registration default aligned with the initial seed definition.
       for (const role of roles) {
         const savedRole = await transaction.role.upsert({
           where: { name: role.name },
-          update: {},
+          update: { isDefault: role.isDefault },
           create: role
         });
         roleIds.set(role.name, savedRole.id);
@@ -131,6 +145,18 @@ if (!environmentResult.success) {
       }
 
       for (const role of roles) {
+        if (role.name === "Admin") {
+          // Remove these grants from databases that were seeded before this policy.
+          await transaction.rolePermission.deleteMany({
+            where: {
+              roleId: roleIds.get("Admin"),
+              permissionId: {
+                in: [...adminRestrictedPermissions].map((key) => permissionIds.get(key))
+              }
+            }
+          });
+        }
+
         const rolePermissionRows = permissionsByRole[role.name].map((key) => ({
           roleId: roleIds.get(role.name),
           permissionId: permissionIds.get(key)

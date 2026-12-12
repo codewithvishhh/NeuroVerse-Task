@@ -22,6 +22,7 @@ erDiagram
         string name UK
         smallint rank
         boolean is_system
+        boolean is_default
     }
     PERMISSIONS {
         uuid id PK
@@ -40,6 +41,7 @@ erDiagram
     PASSWORD_RESETS {
         uuid id PK
         uuid user_id FK
+        uuid session_id
         char token_hash UK
         timestamp expires_at
         timestamp used_at

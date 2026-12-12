@@ -6,9 +6,11 @@
     "frontend"
   ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.18.0"
   },
   "scripts": {
+    "dev:backend": "npm --workspace backend run dev",
+    "start:backend": "npm --workspace backend run start",
     "dev:frontend": "npm --workspace frontend run dev",
     "build:frontend": "npm --workspace frontend run build",
     "db:validate": "npm --workspace backend run db:validate",
