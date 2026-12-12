@@ -1,4 +1,5 @@
-import { env, isProduction } from "../config/env.js";
+import { env } from "../config/env.js";
+import { cookieSecurityOptions } from "./cookieSecurityOptions.js";
 
 export const ACCESS_TOKEN_COOKIE = "accessToken";
 export const REFRESH_TOKEN_COOKIE = "refreshToken";
@@ -7,10 +8,7 @@ export const CSRF_COOKIE = "csrfToken";
 export const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
 export const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-const commonOptions = {
-  secure: isProduction,
-  sameSite: env.COOKIE_SAME_SITE
-};
+const commonOptions = cookieSecurityOptions(env.NODE_ENV, env.COOKIE_SAME_SITE);
 
 export function setSessionCookies(response, { accessToken, refreshToken }) {
   response.cookie(ACCESS_TOKEN_COOKIE, accessToken, {

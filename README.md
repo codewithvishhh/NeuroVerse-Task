@@ -322,5 +322,7 @@ For production, set `NODE_ENV=production`, provide database and signing secrets
 through the hosting provider, use the exact frontend origin, set
 `COOKIE_SAME_SITE=none` when frontend and API are on different sites, and set
 `TRUST_PROXY=1` behind one trusted reverse proxy. Production cookies use the
-`Secure` flag. Apply committed migrations with `npm run db:deploy`. Hosting
-instructions are completed in Phase 8.
+`Secure` flag. `SameSite=None` cookies use `Secure` even when `NODE_ENV` is
+`development`, so separate HTTPS frontend and API hosts can share the
+authentication cookies during testing. Apply committed migrations with
+`npm run db:deploy`. Hosting instructions are completed in Phase 8.

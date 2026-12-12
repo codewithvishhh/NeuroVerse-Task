@@ -37,14 +37,6 @@ const environmentSchema = z
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0)
   })
   .superRefine((environment, context) => {
-    if (environment.COOKIE_SAME_SITE === "none" && environment.NODE_ENV !== "production") {
-      context.addIssue({
-        code: "custom",
-        path: ["COOKIE_SAME_SITE"],
-        message: "none requires production HTTPS cookies"
-      });
-    }
-
     const smtpConfigured = Boolean(
       environment.SMTP_HOST || environment.SMTP_USER || environment.SMTP_PASSWORD
     );

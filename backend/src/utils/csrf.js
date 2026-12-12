@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { env, isProduction } from "../config/env.js";
+import { env } from "../config/env.js";
 import { CSRF_COOKIE } from "./cookies.js";
+import { cookieSecurityOptions } from "./cookieSecurityOptions.js";
 
 const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -59,8 +60,7 @@ export function csrfProtection(request, response, next) {
 export function csrfCookieOptions() {
   return {
     httpOnly: false,
-    secure: isProduction,
-    sameSite: env.COOKIE_SAME_SITE,
+    ...cookieSecurityOptions(env.NODE_ENV, env.COOKIE_SAME_SITE),
     path: "/api",
     maxAge: REFRESH_TOKEN_TTL_MS
   };
